@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مهندس مهند إيهاب التهامي | حاسبة التوقيت الذكية</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+
+    <style>
+        :root { 
+            --dark-blue: #0f172a; 
+            --electric-blue: #2563eb; 
+            --light-bg: #f8fafc;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: var(--light-bg); margin: 0; display: flex; justify-content: center; padding: 15px; }
+        .container { background: white; width: 100%; max-width: 480px; border-radius: 30px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; }
+
+        .header { background: var(--dark-blue); padding: 30px 20px; text-align: center; color: white; }
+        .profile-box { width: 100px; height: 100px; margin: 0 auto 10px; border-radius: 50%; border: 3px solid var(--electric-blue); overflow: hidden; background: #fff; }
+        .profile-box img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .header h2 { font-size: 1.1rem; color: var(--electric-blue); margin: 0 0 10px; font-weight: 800; }
+        .header h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+        .header p { font-size: 0.75rem; opacity: 0.9; margin: 8px 0; line-height: 1.4; color: #cbd5e1; }
+        
+        .contact-btn { background: var(--electric-blue); color: white; text-decoration: none; padding: 8px 20px; border-radius: 50px; font-weight: bold; font-size: 0.8rem; display: inline-block; margin-top: 10px; }
+
+        #cam-preview { position: relative; background: #000; height: 240px; display: none; }
+        video { width: 100%; height: 100%; object-fit: cover; }
+
+        .main-content { padding: 20px; }
+        .info-bar { background: #f1f5f9; padding: 10px; border-radius: 12px; text-align: center; margin-bottom: 15px; border: 1px solid #cbd5e1; }
+        
+        label { display: block; margin: 15px 0 8px; font-weight: 700; font-size: 0.85rem; color: var(--dark-blue); }
+        .grid-select { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+
+        .scroll-picker { height: 100px; overflow-y: scroll; border: 1px solid #cbd5e1; border-radius: 8px; background: white; text-align: center; }
+        .scroll-picker div { padding: 8px; cursor: pointer; font-size: 0.9rem; }
+        .scroll-picker div.selected { background: var(--electric-blue); color: white; font-weight: bold; }
+
+        .action-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-weight: 800; cursor: pointer; transition: 0.2s; margin-bottom: 10px; }
+        .btn-blue { background: var(--electric-blue); color: white; }
+        .btn-dark { background: var(--dark-blue); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger-all { background: var(--danger); color: white; padding: 8px 15px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+
+        input[type="text"] { width: 100%; padding: 12px; border-radius: 10px; border: 2px solid #e2e8f0; box-sizing: border-box; margin-bottom: 10px; font-family: inherit; }
+
+        #result-section { display: none; margin-top: 20px; padding: 15px; background: #ecfdf5; border-radius: 15px; border: 2px solid var(--success); text-align: center; }
+        #targetTime { display: block; font-size: 1.5rem; color: var(--danger); font-weight: 900; margin: 10px 0; }
+
+        .history-section { margin-top: 30px; border-top: 2px dashed #cbd5e1; padding-top: 20px; }
+        .history-card { background: #fff; border: 1px solid #e2e8f0; padding: 15px; border-radius: 15px; margin-bottom: 10px; position: relative; font-size: 0.85rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); text-align: right; }
+        .delete-single { position: absolute; top: 10px; left: 10px; background: #fee2e2; border: none; color: var(--danger); cursor: pointer; padding: 5px 8px; border-radius: 6px; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="profile-box"><img src="me.jpg" onerror="this.src='https://via.placeholder.com/100'"></div>
+        <h2>• حاسبة التوقيت الذكية</h2>
+        <h1>مهندس مهند إيهاب التهامي</h1>
+        <p>خبير هندسة البرمجيات والمتخصص في تطوير الأنظمة الأمنية المتقدمة</p>
+        <a href="tel:01021102607" class="contact-btn">📞 01021102607</a>
+    </div>
+
+    <div id="cam-preview">
+        <video id="video" autoplay playsinline></video>
+        <button onclick="stopScanner()" style="position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: var(--danger); color: white; border: none; padding: 5px 15px; border-radius: 5px; cursor: pointer;">إيقاف القراءة</button>
+    </div>
+
+    <div class="main-content">
+        <div style="display: flex; gap: 8px;">
+            <button class="action-btn btn-dark" onclick="manualInput()">إدخال يدوي ✏️</button>
+            <button class="action-btn btn-blue" onclick="startScanner()">قراءة تلقائية بالكاميرا 📸</button>
+        </div>
+
+        <div class="info-bar"><small>ساعة الهاتف الحالية:</small> <div id="live-clock" style="font-weight: bold; color: var(--electric-blue);">--:--:--</div></div>
+
+        <label>1. الوقت الظاهر على شاشة الـ DVR:</label>
+        <div class="grid-select" id="camSet"></div>
+
+        <label>2. وقت الحدث الفعلي (الواقع):</label>
+        <div class="grid-select" id="realSet"></div>
+
+        <button class="action-btn btn-blue" style="margin-top:20px" onclick="processResult()">تحليل البيانات ⚙️</button>
+
+        <div id="result-section">
+            <small>الوقت المستهدف للبحث في الـ DVR:</small>
+            <span id="targetTime"></span>
+            
+            <div style="margin-top: 15px; text-align: right;">
+                <label style="margin-top: 0;">وصف العملية:</label>
+                <input type="text" id="opDescription" placeholder="مثال: فحص مدخل الشركة - كاميرا 1">
+                <button class="action-btn btn-success" onclick="saveToHistory()">حفظ في السجل 💾</button>
+            </div>
+        </div>
+
+        <div class="history-section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3 style="margin: 0; font-size: 1rem;">📋 سجل العمليات المحفوظة</h3>
+                <button class="btn-danger-all" onclick="clearAllHistory()">حذف الكل 🗑️</button>
+            </div>
+            <div id="historyList"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // نظام الساعة الحية
+    setInterval(() => { document.getElementById('live-clock').innerText = new Date().toLocaleTimeString('ar-EG'); }, 1000);
+    let stream = null;
+    let isScanning = false;
+
+    // بناء الواجهة
+    function createScrollPickers(id) {
+        const container = document.getElementById(id);
+        const now = new Date();
+        const configs = [{ start: 1, end: 31, selected: now.getDate() }, { start: 1, end: 12, selected: now.getMonth() + 1 }, { start: 2024, end: 2030, selected: now.getFullYear() }, { start: 0, end: 23, selected: now.getHours() }, { start: 0, end: 59, selected: now.getMinutes() }];
+        configs.forEach(config => {
+            const picker = document.createElement('div');
+            picker.className = 'scroll-picker';
+            for (let i = config.start; i <= config.end; i++) {
+                const div = document.createElement('div');
+                div.textContent = i < 10 ? '0' + i : i;
+                div.value = i;
+                div.onclick = () => selectValue(picker, i);
+                if (i === config.selected) div.classList.add('selected');
+                picker.appendChild(div);
+            }
+            container.appendChild(picker);
+        });
+    }
+
+    function selectValue(picker, val) {
+        picker.querySelectorAll('div').forEach(d => {
+            d.classList.remove('selected');
+            if(parseInt(d.value) === val) {
+                d.classList.add('selected');
+                d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
+    }
+
+    function getVal(id) {
+        const pickers = document.getElementById(id).querySelectorAll('.scroll-picker');
+        const vals = Array.from(pickers).map(p => parseInt(p.querySelector('.selected').value));
+        return new Date(vals[2], vals[1]-1, vals[0], vals[3], vals[4]);
+    }
+
+    function processResult() {
+        const camTime = getVal('camSet');
+        const realEvent = getVal('realSet');
+        const offset = new Date() - camTime;
+        const final = new Date(realEvent.getTime() - offset);
+        const resultStr = final.toLocaleString('ar-EG', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+        document.getElementById('targetTime').innerText = resultStr;
+        document.getElementById('result-section').style.display = 'block';
+        document.getElementById('result-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // إدارة السجل
+    function saveToHistory() {
+        const desc = document.getElementById('opDescription').value.trim();
+        if (!desc) { alert("اكتب وصفاً للعملية أولاً"); return; }
+        const target = document.getElementById('targetTime').innerText;
+        const timestamp = new Date().toLocaleString('ar-EG');
+        const operation = { id: Date.now(), desc, target, timestamp };
+        let history = JSON.parse(localStorage.getItem('mohanad_expert_logs') || '[]');
+        history.unshift(operation);
+        localStorage.setItem('mohanad_expert_logs', JSON.stringify(history));
+        document.getElementById('opDescription').value = "";
+        renderHistory();
+        alert("تم الحفظ في السجل");
+    }
+
+    function renderHistory() {
+        const list = document.getElementById('historyList');
+        let history = JSON.parse(localStorage.getItem('mohanad_expert_logs') || '[]');
+        if (!history.length) { list.innerHTML = "<p style='text-align:center; color:gray; font-size:0.8rem;'>السجل فارغ</p>"; return; }
+        list.innerHTML = history.map(op => `
+            <div class="history-card">
+                <button class="delete-single" onclick="deleteEntry(${op.id})">حذف 🗑️</button>
+                <div><b>الوصف:</b> ${op.desc}</div>
+                <div><b>وقت البحث:</b> <span style="color:var(--danger); font-weight:bold;">${op.target}</span></div>
+                <div style="font-size:0.7rem; color:gray;">${op.timestamp}</div>
+            </div>
+        `).join('');
+    }
+
+    function deleteEntry(id) {
+        if(confirm("حذف هذه العملية؟")) {
+            let history = JSON.parse(localStorage.getItem('mohanad_expert_logs') || '[]');
+            history = history.filter(item => item.id !== id);
+            localStorage.setItem('mohanad_expert_logs', JSON.stringify(history));
+            renderHistory();
+        }
+    }
+
+    function clearAllHistory() {
+        if(confirm("حذف السجل بالكامل؟")) { localStorage.removeItem('mohanad_expert_logs'); renderHistory(); }
+    }
+
+    // الكاميرا مع OCR
+    async function startScanner() {
+        if (isScanning) return;
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+            document.getElementById('video').srcObject = stream;
+            document.getElementById('cam-preview').style.display = 'block';
+            isScanning = true;
+            runOCR();
+            alert("تم فتح الكاميرا. سيتم قراءة الأرقام تلقائياً كل 2 ثوانٍ. وجه الكاميرا نحو الشاشة.");
+        } catch (e) {
+            alert("تأكد من فتح الموقع عبر HTTPS للسماح بالكاميرا.");
+        }
+    }
+
+    async function runOCR() {
+        if (!isScanning) return;
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+
+        Tesseract.recognize(canvas, 'eng', { tessedit_char_whitelist: '0123456789' })
+            .then(({ data: { text } }) => {
+                const nums = text.match(/\d+/g);
+                if (nums && nums.length >= 4) {
+                    const selects = document.getElementById('camSet').querySelectorAll('.scroll-picker');
+                    if (nums[0] && nums[0] <= 31) selectValue(selects[0], parseInt(nums[0])); // يوم
+                    if
